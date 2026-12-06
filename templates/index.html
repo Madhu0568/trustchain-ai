@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TrustChain AI &ndash; Self-Auditing AI Decision Engine</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+</head>
+<body>
+    <div class="app-shell">
+        <aside id="sidebar" class="sidebar" aria-label="Primary navigation">
+            <div class="sidebar-brand">
+                <div class="brand-mark" aria-hidden="true">TC</div>
+                <div>
+                    <h1 class="brand-title">TrustChain AI</h1>
+                    <p class="brand-subtitle">Self-Auditing AI Decision Engine</p>
+                </div>
+            </div>
+
+            <div class="problem-pill">Problem Statement: SNH-AI-05</div>
+
+            <nav class="nav-menu">
+                <button class="nav-item active" data-view="overview" type="button">
+                    <span class="nav-dot"></span>
+                    Dashboard Overview
+                </button>
+                <button class="nav-item" data-view="analyzer" type="button">
+                    <span class="nav-dot"></span>
+                    Ticket Analyzer
+                </button>
+                <button class="nav-item" data-view="inspector" type="button">
+                    <span class="nav-dot"></span>
+                    Audit Inspector
+                </button>
+                <button class="nav-item" data-view="graph" type="button">
+                    <span class="nav-dot"></span>
+                    Evidence Graph
+                </button>
+                <button class="nav-item" data-view="analytics" type="button">
+                    <span class="nav-dot"></span>
+                    Analytics &amp; Metrics
+                </button>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="health-box">
+                    <span class="health-label">System Status</span>
+                    <span id="health-pill" class="badge badge-warn">Checking...</span>
+                </div>
+                <p id="health-meta" class="health-meta">Connecting to Flask &amp; SQLite...</p>
+                <button id="global-refresh-btn" class="btn btn-secondary btn-sm btn-full" type="button">
+                    Refresh All Data
+                </button>
+            </div>
+        </aside>
+
+        <div class="main-wrapper">
+            <header class="topbar">
+                <div class="topbar-left">
+                    <button id="mobile-nav-toggle" class="mobile-toggle" type="button" aria-label="Toggle navigation">
+                        &#9776;
+                    </button>
+                    <div>
+                        <h2 id="view-title" class="topbar-title">Dashboard Overview</h2>
+                        <p id="view-subtitle" class="topbar-subtitle">
+                            Real-time audit telemetry, priority distribution, and model governance metrics
+                        </p>
+                    </div>
+                </div>
+                <div class="topbar-right">
+                    <span id="topbar-model-badge" class="badge badge-info">Model: Loading...</span>
+                </div>
+            </header>
+
+            <main class="content-area">
+                <!-- VIEW 1: OVERVIEW -->
+                <section id="view-overview" class="view-section active" aria-labelledby="view-title">
+                    <div id="overview-error" class="alert alert-error hidden"></div>
+
+                    <div class="kpi-grid">
+                        <article class="kpi-card kpi-accent">
+                            <span class="kpi-label">Total Tickets Analysed</span>
+                            <strong id="kpi-analyzed" class="kpi-value">--</strong>
+                            <span id="kpi-total-sub" class="kpi-sub">Loading...</span>
+                        </article>
+                        <article class="kpi-card">
+                            <span class="kpi-label">Critical Priority</span>
+                            <strong id="kpi-critical" class="kpi-value text-critical">--</strong>
+                            <span class="kpi-sub">Predicted Critical</span>
+                        </article>
+                        <article class="kpi-card">
+                            <span class="kpi-label">High Priority</span>
+                            <strong id="kpi-high" class="kpi-value text-high">--</strong>
+                            <span class="kpi-sub">Predicted High</span>
+                        </article>
+                        <article class="kpi-card">
+                            <span class="kpi-label">Medium Priority</span>
+                            <strong id="kpi-medium" class="kpi-value text-medium">--</strong>
+                            <span class="kpi-sub">Predicted Medium</span>
+                        </article>
+                        <article class="kpi-card">
+                            <span class="kpi-label">Low Priority</span>
+                            <strong id="kpi-low" class="kpi-value text-low">--</strong>
+                            <span class="kpi-sub">Predicted Low</span>
+                        </article>
+                        <article class="kpi-card">
+                            <span class="kpi-label">Marked NEEDS_REVIEW</span>
+                            <strong id="kpi-needs-review" class="kpi-value text-warn">--</strong>
+                            <span class="kpi-sub">Flagged for human audit</span>
+                        </article>
+                        <article class="kpi-card">
+                            <span class="kpi-label">Marked DECIDED</span>
+                            <strong id="kpi-decided" class="kpi-value text-ok">--</strong>
+                            <span class="kpi-sub">Auto-verified decisions</span>
+                        </article>
+                        <article class="kpi-card">
+                            <span class="kpi-label">Average Confidence</span>
+                            <strong id="kpi-avg-confidence" class="kpi-value text-cyan">--</strong>
+                            <span class="kpi-sub">Audit-adjusted score</span>
+                        </article>
+                    </div>
+
+                    <div class="overview-grid">
+                        <section class="panel">
+                            <div class="panel-header">
+                                <h3>Recent Decisions</h3>
+                                <button id="overview-view-all-btn" class="btn btn-ghost btn-sm" type="button">
+                                    Open Audit Inspector &rarr;
+                                </button>
+                            </div>
+                            <div class="table-wrap">
+                                <table class="data-table">
+                                    <thead>
+                                        <tr>
+                                            <th>ID</th>
+                                            <th>Ticket ID</th>
+                                            <th>Priority</th>
+                                            <th>Confidence</th>
+                                            <th>Status</th>
+                                            <th>Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="overview-recent-body">
+                                        <tr>
+                                            <td colspan="6" class="empty-cell">Loading recent decisions...</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </section>
+
+                        <section class="panel">
+                            <div class="panel-header">
+                                <h3>Audit Governance Summary</h3>
+                            </div>
+                            <dl id="overview-audit-summary" class="stat-list">
+                                <div class="stat-row">
+                                    <dt>Total Conflicts Detected</dt>
+                                    <dd id="summary-conflicts">--</dd>
+                                </div>
+                                <div class="stat-row">
+                                    <dt>Missing Fields Flagged</dt>
+                                    <dd id="summary-missing">--</dd>
+                                </div>
+                                <div class="stat-row">
+                                    <dt>Evaluated Outcomes</dt>
+                                    <dd id="summary-outcomes">--</dd>
+                                </div>
+                                <div class="stat-row">
+                                    <dt>Live Outcome Accuracy</dt>
+                                    <dd id="summary-live-acc">--</dd>
+                                </div>
+                                <div class="stat-row">
+                                    <dt>Active Classifier</dt>
+                                    <dd id="summary-model-name">--</dd>
+                                </div>
+                                <div class="stat-row">
+                                    <dt>Test Weighted F1</dt>
+                                    <dd id="summary-model-f1">--</dd>
+                                </div>
+                            </dl>
+                        </section>
+                    </div>
+                </section>
+
+                <!-- VIEW 2: TICKET ANALYZER -->
+                <section id="view-analyzer" class="view-section" aria-label="Ticket Analyzer">
+                    <div class="analyzer-layout">
+                        <section class="panel">
+                            <div class="panel-header">
+                                <div>
+                                    <h3>Submit Support Ticket for Audit</h3>
+                                    <p class="panel-desc">Choose a demo preset or enter custom ticket and telemetry fields.</p>
+                                </div>
+                            </div>
+
+                            <div class="preset-bar" role="group" aria-label="Demonstration presets">
+                                <button class="btn btn-preset" data-preset="normal" type="button">
+                                    A. Normal Ticket
+                                </button>
+                                <button class="btn btn-preset" data-preset="conflicting" type="button">
+                                    B. Conflicting Evidence Ticket
+                                </button>
+                                <button class="btn btn-preset" data-preset="missing" type="button">
+                                    C. Missing Information Ticket
+                                </button>
+                                <button id="preset-clear-btn" class="btn btn-ghost btn-sm" type="button">
+                                    Clear
+                                </button>
+                            </div>
+
+                            <form id="analyze-form" class="form-grid" novalidate>
+                                <div class="form-field">
+                                    <label for="input-ticket-id">Ticket ID <span class="muted">(optional)</span></label>
+                                    <input id="input-ticket-id" name="ticket_id" type="text" placeholder="Auto-generated if blank (e.g. TCKT-LIVE-01)">
+                                </div>
+
+                                <div class="form-field">
+                                    <label for="input-category">Category <span class="req">*</span></label>
+                                    <select id="input-category" name="category" required>
+                                        <option value="">Select category...</option>
+                                        <option value="Payment Failure">Payment Failure</option>
+                                        <option value="Server Outage">Server Outage</option>
+                                        <option value="Login Problem">Login Problem</option>
+                                        <option value="Network Connectivity">Network Connectivity</option>
+                                        <option value="Application Crash">Application Crash</option>
+                                        <option value="Minor Complaint">Minor Complaint</option>
+                                    </select>
+                                </div>
+
+                                <div class="form-field form-field-full">
+                                    <label for="input-customer-message">Customer Message</label>
+                                    <textarea id="input-customer-message" name="customer_message" rows="3" placeholder="Describe the reported customer issue..."></textarea>
+                                </div>
+
+                                <div class="form-field">
+                                    <label for="input-reported-severity">Reported Severity</label>
+                                    <select id="input-reported-severity" name="reported_severity">
+                                        <option value="">-- Missing / Not Provided --</option>
+                                        <option value="Critical">Critical</option>
+                                        <option value="High">High</option>
+                                        <option value="Medium">Medium</option>
+                                        <option value="Low">Low</option>
+                                    </select>
+                                </div>
+
+                                <div class="form-field">
+                                    <label for="input-affected-users">Affected Users</label>
+                                    <input id="input-affected-users" name="affected_users" type="number" min="0" step="1" placeholder="Leave blank if unknown">
+                                </div>
+
+                                <div class="form-field">
+                                    <label for="input-system-status">System Status (Telemetry)</label>
+                                    <select id="input-system-status" name="system_status">
+                                        <option value="">-- Missing / Not Provided --</option>
+                                        <option value="Operational">Operational</option>
+                                        <option value="Degraded">Degraded</option>
+                                        <option value="Outage">Outage</option>
+                                        <option value="Intermittent">Intermittent</option>
+                                    </select>
+                                </div>
+
+                                <div class="form-field">
+                                    <label for="input-failure-rate">Transaction Failure Rate (%)</label>
+                                    <input id="input-failure-rate" name="transaction_failure_rate" type="number" min="0" max="100" step="0.01" placeholder="0.0 - 100.0">
+                                </div>
+
+                                <div class="form-field form-field-full">
+                                    <label for="input-source">Evidence Source</label>
+                                    <select id="input-source" name="source">
+                                        <option value="Customer Portal">Customer Portal</option>
+                                        <option value="Enterprise Support Email">Enterprise Support Email</option>
+                                        <option value="Automated Monitoring Alert">Automated Monitoring Alert</option>
+                                        <option value="Live Chat">Live Chat</option>
+                                        <option value="Social Media Mention">Social Media Mention</option>
+                                        <option value="API Webhook">API Webhook</option>
+                                    </select>
+                                </div>
+
+                                <div class="form-actions form-field-full">
+                                    <button id="analyze-submit-btn" class="btn btn-primary" type="submit">
+                                        Analyze Ticket
+                                    </button>
+                                    <span id="analyze-loading" class="loading-inline hidden">
+                                        <span class="spinner"></span> Running ML &amp; Audit Pipeline...
+                                    </span>
+                                </div>
+                            </form>
+
+                            <div id="analyze-error" class="alert alert-error hidden"></div>
+                        </section>
+
+                        <section class="panel" id="analyze-result-panel">
+                            <div class="panel-header">
+                                <h3>Live Decision Output</h3>
+                            </div>
+                            <div id="analyze-empty" class="empty-state">
+                                <p>Submit a ticket or load one of the demonstration presets to inspect the real-time AI priority prediction, confidence breakdown, conflicts, and reasoning.</p>
+                            </div>
+                            <div id="analyze-result-content" class="hidden"></div>
+                        </section>
+                    </div>
+
+                    <section class="panel mt-lg">
+                        <div class="panel-header">
+                            <div>
+                                <h3>Batch Ticket Auditing</h3>
+                                <p class="panel-desc">Submit multiple JSON ticket records via <code>POST /api/batch-audit</code>.</p>
+                            </div>
+                            <button id="batch-sample-btn" class="btn btn-secondary btn-sm" type="button">
+                                Load Sample Batch
+                            </button>
+                        </div>
+
+                        <form id="batch-audit-form">
+                            <textarea id="batch-json-input" class="code-textarea" rows="6" placeholder='{"tickets": [{"category": "Payment Failure", ...}]}'></textarea>
+                            <div class="form-actions mt-sm">
+                                <button id="batch-submit-btn" class="btn btn-primary" type="submit">
+                                    Run Batch Audit
+                                </button>
+                                <span id="batch-loading" class="loading-inline hidden">
+                                    <span class="spinner"></span> Processing Batch...
+                                </span>
+                            </div>
+                        </form>
+                        <div id="batch-error" class="alert alert-error hidden mt-sm"></div>
+                        <div id="batch-result-container" class="mt-md"></div>
+                    </section>
+                </section>
+
+                <!-- VIEW 3: DECISION AUDIT INSPECTOR -->
+                <section id="view-inspector" class="view-section" aria-label="Decision Audit Inspector">
+                    <section class="panel">
+                        <div class="panel-header">
+                            <div>
+                                <h3>Decision Audit History</h3>
+                                <p class="panel-desc">Search and filter persisted decisions from SQLite.</p>
+                            </div>
+                        </div>
+
+                        <div class="filter-bar">
+                            <input id="filter-search" type="search" placeholder="Search by Decision ID (368, #368) or Ticket ID (TCKT-0001)">
+                            <select id="filter-status" aria-label="Filter by decision status">
+                                <option value="">All Statuses</option>
+                                <option value="DECIDED">DECIDED</option>
+                                <option value="NEEDS_REVIEW">NEEDS_REVIEW</option>
+                                <option value="PENDING">PENDING</option>
+                            </select>
+                            <select id="filter-priority" aria-label="Filter by predicted priority">
+                                <option value="">All Priorities</option>
+                                <option value="Critical">Critical</option>
+                                <option value="High">High</option>
+                                <option value="Medium">Medium</option>
+                                <option value="Low">Low</option>
+                            </select>
+                            <button id="filter-apply-btn" class="btn btn-primary btn-sm" type="button">Apply</button>
+                            <button id="filter-reset-btn" class="btn btn-ghost btn-sm" type="button">Reset</button>
+                        </div>
+
+                        <div id="decisions-error" class="alert alert-error hidden mt-sm"></div>
+
+                        <div class="table-wrap mt-sm">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Decision ID</th>
+                                        <th>Ticket ID</th>
+                                        <th>Category</th>
+                                        <th>Predicted Priority</th>
+                                        <th>Confidence</th>
+                                        <th>Status</th>
+                                        <th>Timestamp</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="decisions-table-body">
+                                    <tr>
+                                        <td colspan="8" class="empty-cell">Loading decisions...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="pagination-bar">
+                            <span id="decisions-page-info" class="muted">Showing 0 of 0</span>
+                            <div class="pagination-actions">
+                                <button id="decisions-prev-btn" class="btn btn-secondary btn-sm" type="button" disabled>Previous</button>
+                                <button id="decisions-next-btn" class="btn btn-secondary btn-sm" type="button" disabled>Next</button>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section id="audit-detail-panel" class="panel mt-lg">
+                        <div class="panel-header">
+                            <div>
+                                <h3>Decision Audit Details</h3>
+                                <p class="panel-desc">Full evidence provenance, conflicts, missing fields, reasoning timeline, and outcome tracking.</p>
+                            </div>
+                            <button id="detail-open-graph-btn" class="btn btn-secondary btn-sm hidden" type="button">
+                                View Evidence Graph
+                            </button>
+                        </div>
+
+                        <div id="detail-loading" class="loading-box hidden">
+                            <span class="spinner"></span> Loading audit record...
+                        </div>
+                        <div id="detail-error" class="alert alert-error hidden"></div>
+                        <div id="detail-empty" class="empty-state">
+                            <p>Select a decision from the table above (click <strong>View Details</strong>) to inspect its complete self-auditing record.</p>
+                        </div>
+                        <div id="detail-content" class="hidden"></div>
+                    </section>
+                </section>
+
+                <!-- VIEW 4: INTERACTIVE EVIDENCE GRAPH -->
+                <section id="view-graph" class="view-section" aria-label="Interactive Evidence Graph">
+                    <section class="panel">
+                        <div class="panel-header">
+                            <div>
+                                <h3>Interactive NetworkX Evidence Graph</h3>
+                                <p class="panel-desc">Visualizes Ticket, Decision, Evidence, Source, and Conflict relationships returned by <code>GET /api/decisions/&lt;id&gt;/graph</code>.</p>
+                            </div>
+                            <span id="graph-stats" class="badge badge-info">No graph loaded</span>
+                        </div>
+
+                        <div class="graph-toolbar">
+                            <div class="graph-load-group">
+                                <input id="graph-decision-input" type="number" min="1" placeholder="Enter Decision ID">
+                                <button id="graph-load-btn" class="btn btn-primary btn-sm" type="button">Load Graph</button>
+                            </div>
+                            <div class="graph-zoom-group">
+                                <button id="graph-zoom-in" class="btn btn-secondary btn-sm" type="button" title="Zoom In">+</button>
+                                <button id="graph-zoom-out" class="btn btn-secondary btn-sm" type="button" title="Zoom Out">&minus;</button>
+                                <button id="graph-reset-view" class="btn btn-ghost btn-sm" type="button">Reset View</button>
+                            </div>
+                        </div>
+
+                        <div class="graph-legend" aria-label="Graph node legend">
+                            <span class="legend-item"><span class="legend-swatch swatch-ticket"></span> Ticket</span>
+                            <span class="legend-item"><span class="legend-swatch swatch-decision"></span> Decision</span>
+                            <span class="legend-item"><span class="legend-swatch swatch-evidence"></span> Evidence</span>
+                            <span class="legend-item"><span class="legend-swatch swatch-source"></span> Source</span>
+                            <span class="legend-item"><span class="legend-swatch swatch-conflict"></span> Conflict</span>
+                            <span class="muted legend-tip">Drag to pan &bull; Scroll to zoom &bull; Click any node to inspect</span>
+                        </div>
+
+                        <div id="graph-error" class="alert alert-error hidden mt-sm"></div>
+                        <div id="graph-loading" class="loading-box hidden">
+                            <span class="spinner"></span> Fetching NetworkX evidence graph...
+                        </div>
+
+                        <div class="graph-split">
+                            <div class="graph-canvas-wrap">
+                                <div id="graph-empty" class="empty-state">
+                                    <p>No graph selected. Enter a Decision ID above or click <strong>View Evidence Graph</strong> on an audited ticket.</p>
+                                </div>
+                                <svg id="evidence-graph-svg" class="graph-svg hidden" role="img" aria-label="Evidence relationship graph"></svg>
+                            </div>
+
+                            <aside class="graph-inspector-card">
+                                <h4>Selected Node Inspector</h4>
+                                <div id="graph-node-details" class="node-details-body">
+                                    <p class="muted">Click any node in the graph to view its type, attributes, provenance, or conflict details.</p>
+                                </div>
+                            </aside>
+                        </div>
+                    </section>
+                </section>
+
+                <!-- VIEW 5: ANALYTICS DASHBOARD -->
+                <section id="view-analytics" class="view-section" aria-label="Analytics Dashboard">
+                    <div id="analytics-error" class="alert alert-error hidden"></div>
+                    <div id="analytics-chart-warning" class="alert alert-warn hidden"></div>
+
+                    <div class="analytics-grid">
+                        <section class="panel">
+                            <div class="panel-header">
+                                <div>
+                                    <h3>A. ML Model Comparison</h3>
+                                    <p class="panel-desc" id="analytics-model-subtitle">Accuracy, Precision, Recall, and F1-score from held-out evaluation</p>
+                                </div>
+                            </div>
+                            <div class="chart-box">
+                                <canvas id="chart-model-comparison"></canvas>
+                            </div>
+                        </section>
+
+                        <section class="panel">
+                            <div class="panel-header">
+                                <div>
+                                    <h3>B. Decision Status Distribution</h3>
+                                    <p class="panel-desc" id="analytics-decision-subtitle">DECIDED vs NEEDS_REVIEW audited outcomes</p>
+                                </div>
+                            </div>
+                            <div class="chart-box">
+                                <canvas id="chart-decision-distribution"></canvas>
+                            </div>
+                        </section>
+
+                        <section class="panel">
+                            <div class="panel-header">
+                                <div>
+                                    <h3>C. Predicted Priority Distribution</h3>
+                                    <p class="panel-desc">Critical, High, Medium, and Low counts</p>
+                                </div>
+                            </div>
+                            <div class="chart-box">
+                                <canvas id="chart-priority-distribution"></canvas>
+                            </div>
+                        </section>
+
+                        <section class="panel">
+                            <div class="panel-header">
+                                <div>
+                                    <h3>D. Confidence &amp; Outcome Analytics</h3>
+                                    <p class="panel-desc">Outcome verification accuracy and confidence telemetry</p>
+                                </div>
+                            </div>
+                            <div id="outcome-kpi-strip" class="mini-kpi-row">
+                                <div class="mini-kpi">
+                                    <span class="muted">Avg Confidence</span>
+                                    <strong id="analytics-avg-conf">--</strong>
+                                </div>
+                                <div class="mini-kpi">
+                                    <span class="muted">Evaluated Outcomes</span>
+                                    <strong id="analytics-eval-count">--</strong>
+                                </div>
+                                <div class="mini-kpi">
+                                    <span class="muted">Live Accuracy</span>
+                                    <strong id="analytics-live-acc">--</strong>
+                                </div>
+                            </div>
+                            <div class="chart-box chart-box-sm">
+                                <canvas id="chart-outcome-analytics"></canvas>
+                            </div>
+                        </section>
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <script type="module" src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
